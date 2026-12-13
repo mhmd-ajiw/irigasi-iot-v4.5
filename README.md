@@ -11,7 +11,9 @@ Struktur:
 - config/mosquitto.conf         -> konfigurasi broker MQTT
 - running.fish                 -> menjalankan backend (fish shell)
 
-Coba tanpa hardware:  ./jalankan.fish simulasi   lalu buka http://localhost:8000
+Pengujian dengan OS : Linux CachyOS + Fishell
+
+Coba tanpa hardware:  ./running.fish simulasi   lalu buka http://localhost:8000
 Panel kalibrasi:      http://localhost:8000/kalibrasi.html
 Dari HP (WiFi sama):  http://IP-LAPTOP:8000   (cek IP: ip -br a; buka port 8000 di firewall)
 
@@ -21,9 +23,8 @@ Jawaban AI yang memuat angka atau sensor di luar data otomatis dibuang dan digan
 kalimat yang bertentangan dengan data (mis. "Data tidak tersedia" padahal ada) dibuang dari jawaban.
 Setiap jawaban chat berlabel (pasti / AI / ditolak) agar pengguna tahu seberapa jauh bisa dipercaya.
 Qwen memakai tag qwen3:4b-instruct: jalankan "ollama pull qwen3:4b-instruct" sebelum memilihnya di dashboard.
-Penjelasan lengkap: docs/ai-chat.md
 
-PENTING saat memperbarui: salin SELURUH folder backend/ (main.py dan ai_logic.py harus satu versi), matikan
+**PENTING** saat memperbarui: salin SELURUH folder backend/ (main.py dan ai_logic.py harus satu versi), matikan
 backend lama (pkill -f 'uvicorn main:app'), lalu jalankan ulang. uji_ai.py memeriksa versi (harus v4.5) sebelum menguji.
 
 Uji (backend harus sudah jalan, idealnya Ollama + model terpilih juga):
