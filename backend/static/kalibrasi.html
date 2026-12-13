@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard Penyiraman Otomatis</title>
+<style>
+  :root{
+    --bg:#f4f6f5; --card:#ffffff; --ink:#17211c; --mute:#5f6d66; --line:#dde3df;
+    --ok:#1f8a4c; --warn:#c98a00; --bad:#c23b3b; --info:#2563a8;
+    --z1:#1f8a4c; --z2:#2563a8; --z3:#b5651d;
+    --btn:#17211c; --btnink:#ffffff;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#0f1512; --card:#18211c; --ink:#e8efea; --mute:#93a39a; --line:#2a3630;
+      --ok:#4cc27d; --warn:#e0a82e; --bad:#ef6b6b; --info:#6aa7ee;
+      --z1:#4cc27d; --z2:#6aa7ee; --z3:#e59a55; --btn:#e8efea; --btnink:#0f1512; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .wrap{max-width:1080px;margin:0 auto;padding:16px}
+  header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+  h1{font-size:20px;margin:0}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid var(--line);border-radius:999px;background:var(--card);font-size:13px}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--mute)}
+  .dot.ok{background:var(--ok)} .dot.bad{background:var(--bad)} .dot.warn{background:var(--warn)}
+  .grid{display:grid;gap:12px}
+  .g3{grid-template-columns:repeat(3,1fr)}
+  @media (max-width:900px){.g3{grid-template-columns:repeat(2,1fr)}}
+  @media (max-width:520px){.g3{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+  .card h2{font-size:14px;margin:0 0 8px;color:var(--mute);font-weight:600;letter-spacing:.2px}
+  .big{font-size:34px;font-weight:700;line-height:1.1}
+  .sub{color:var(--mute);font-size:13px}
+  .bar{position:relative;height:12px;border-radius:6px;background:var(--line);margin:10px 0 6px;overflow:visible}
+  .bar>i{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:var(--ok)}
+  .bar>b{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink);opacity:.55}
+  .tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:6px;border:1px solid var(--line)}
+  .tag.ok{color:var(--ok);border-color:var(--ok)} .tag.warn{color:var(--warn);border-color:var(--warn)}
+  .tag.bad{color:var(--bad);border-color:var(--bad)} .tag.info{color:var(--info);border-color:var(--info)}
+  .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:7px 12px;border-radius:8px}
+  button.p{background:var(--btn);color:var(--btnink);border-color:var(--btn)}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  .sec{margin-top:12px}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-bottom:6px}
+  .legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;background:var(--c)}
+  svg{width:100%;height:auto;display:block}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  th{color:var(--mute);font-weight:600}
+  #chatlog{max-height:260px;overflow:auto;display:flex;flex-direction:column;gap:8px;margin-bottom:8px}
+  .msg{padding:8px 10px;border-radius:10px;max-width:92%;white-space:pre-wrap;word-break:break-word}
+  .msg.u{align-self:flex-end;background:var(--btn);color:var(--btnink)}
+  .msg.a{align-self:flex-start;background:var(--bg);border:1px solid var(--line)}
+  .qp{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+  .qp button{font-size:13px;padding:4px 10px;border-radius:999px}
+  .chat{display:flex;gap:8px}
+  input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0}
+  .chat input{flex:1}
+  details summary{cursor:pointer;font-weight:600}
+  .set{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:10px 0}
+  .set label{display:flex;flex-direction:column;font-size:12px;color:var(--mute);gap:3px}
+  .set .calib{display:flex;gap:6px;align-items:center}
+  .banner{display:none;margin-bottom:12px;padding:10px 12px;border-radius:10px;border:1px solid var(--warn);color:var(--warn);background:var(--card)}
+  .banner.bad{border-color:var(--bad);color:var(--bad)}
+  .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--btn);color:var(--btnink);padding:8px 14px;border-radius:8px;opacity:0;transition:.25s;pointer-events:none;max-width:90vw}
+  .toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Penyiraman Otomatis · Kalibrasi</h1>
+    <div class="chips">
+      <span class="chip"><span id="dEsp" class="dot"></span><span id="tEsp">ESP32 ...</span></span>
+      <span class="chip"><span id="dAi" class="dot"></span><span id="tAi">AI ...</span></span>
+      <span class="chip" id="simChip" style="display:none">MODE SIMULASI</span>
+      <label class="chip"><input type="checkbox" id="auto" style="min-width:auto"> Otomatis</label>
+    </div>
+  </header>
+
+  <div id="banner" class="banner"></div>
+
+  <div class="grid g3" id="cards">
+    <div class="card zcard" data-i="1"></div>
+    <div class="card zcard" data-i="2"></div>
+    <div class="card zcard" data-i="3"></div>
+  </div>
+
+  <div class="card sec">
+    <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center">
+      <h2 style="margin:0">Grafik kelembapan tanah</h2>
+      <select id="range">
+        <option value="30">30 menit</option><option value="60" selected>1 jam</option>
+        <option value="360">6 jam</option><option value="1440">24 jam</option>
+      </select>
+    </div>
+    <div class="legend" id="legend"></div>
+    <svg id="chart" viewBox="0 0 640 220" role="img" aria-label="Grafik kelembapan tiga tanaman"></svg>
+  </div>
+
+  <div class="grid sec" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
+    <div class="card">
+      <h2>Tanya AI agent</h2>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
+        <label class="sub" for="aiModel">Model AI:</label>
+        <select id="aiModel" aria-label="Pilih model AI"></select>
+        <span class="sub" id="aiModelInfo"></span>
+      </div>
+      <div class="qp" id="qp"></div>
+      <div id="chatlog"></div>
+      <form class="chat" id="chatForm">
+        <input id="chatIn" maxlength="500" placeholder="Tulis pertanyaan atau perintah..." autocomplete="off">
+        <button class="p" id="chatBtn">Kirim</button>
+      </form>
+    </div>
+    <div class="card">
+      <h2>Riwayat kejadian</h2>
+      <table><thead><tr><th>Waktu</th><th>Keterangan</th></tr></thead><tbody id="events"></tbody></table>
+    </div>
+  </div>
+
+  <div class="card sec">
+    <details id="settings">
+      <summary>Pengaturan &amp; kalibrasi</summary>
+      <p class="sub">Kalibrasi sensor: letakkan sensor di udara &rarr; klik "Kering = nilai sekarang"; celupkan ke air (sampai garis batas) &rarr; klik "Basah = nilai sekarang". Lalu Simpan.</p>
+      <div id="setZones"></div>
+      <h2 style="margin-top:14px">Pompa</h2>
+      <div class="set">
+        <label>Debit (mL/detik, hasil ukur)<input id="p_ml" type="number" step="0.5"></label>
+        <label>Lama satu siraman (detik)<input id="p_pulse" type="number"></label>
+        <label>Jeda resapan (detik)<input id="p_wait" type="number"></label>
+        <label>Maks siraman beruntun<input id="p_max" type="number"></label>
+        <label>Kenaikan minimum (%)<input id="p_rise" type="number" step="0.5"></label>
+      </div>
+      <button class="p" id="saveBtn">Simpan pengaturan</button>
+    </details>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+const $ = (s, r = document) => r.querySelector(s);
+const ZC = ["var(--z1)", "var(--z2)", "var(--z3)"];
+let S = null;            // state terbaru
+let CFG = null;          // konfigurasi
+let settingsDirty = false;
+
+const STATUS = {
+  ok: ["Normal", "ok"], dry: ["Kering", "warn"], watering: ["Sedang disiram", "info"],
+  waiting: ["Menunggu resapan", "info"], locked: ["Terkunci (anomali)", "bad"]
+};
+
+function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("show"); setTimeout(() => el.classList.remove("show"), 2600); }
+async function api(path, opt) {
+  const r = await fetch(path, opt);
+  let j = null; try { j = await r.json(); } catch (e) {}
+  if (!r.ok) {
+    let d = j && j.detail;
+    if (Array.isArray(d)) d = d.map(x => (x.loc ? x.loc.slice(1).join(".") + ": " : "") + (x.msg || "")).join("; ");
+    throw new Error(d || r.statusText);
+  }
+  return j;
+}
+const post = (p, b) => api(p, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) });
+const fmtT = ts => new Date(ts * 1000).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+
+// ---------- kartu tanaman: dibuat sekali, diperbarui per detik ----------
+function buildZoneCards() {
+  document.querySelectorAll(".zcard").forEach(c => {
+    const i = c.dataset.i;
+    c.innerHTML = `
+      <h2 data-k="name">Tanaman ${i}</h2>
+      <div class="big"><span data-k="moist">-</span><span style="font-size:18px">%</span></div>
+      <div class="bar"><i data-k="bar" style="width:0"></i><b data-k="low"></b><b data-k="target"></b></div>
+      <div class="sub" data-k="info">-</div>
+      <div style="margin-top:6px"><span class="tag" data-k="tag">-</span></div>
+      <div class="row">
+        <button class="p" data-act="water">Siram</button>
+        <button data-act="stop">Stop</button>
+        <button data-act="reset" style="display:none">Buka kunci</button>
+      </div>`;
+    c.addEventListener("click", async e => {
+      const btn = e.target.closest("[data-act]");
+      if (!btn) return;
+      const a = btn.dataset.act;
+      try {
+        if (a === "water") { const r = await post("/api/pump", { zone: +i, sec: CFG ? CFG.pump.pulse_sec : 4 }); toast(r.message); }
+        if (a === "stop") { await post("/api/pump", { zone: +i, sec: 0 }); toast("Perintah stop dikirim"); }
+        if (a === "reset") { await post(`/api/zone/${i}/reset`, {}); toast("Kunci dibuka"); }
+        refresh();
+      } catch (err) { toast(err.message); }
+    });
+  });
+}
+
+function render() {
+  if (!S) return;
+  const esp = $("#dEsp"), ai = $("#dAi");
+  esp.className = "dot " + (S.online ? "ok" : "bad");
+  $("#tEsp").textContent = S.online ? `ESP32 online${S.rssi ? " (" + S.rssi + " dBm)" : ""}` : "ESP32 offline";
+  ai.className = "dot " + (S.ai.ok ? "ok" : "warn");
+  $("#tAi").textContent = S.ai.ok ? `AI: ${S.ai.model}` : "AI lokal tidak aktif";
+  $("#simChip").style.display = S.simulate ? "" : "none";
+  $("#auto").checked = S.auto;
+
+  // banner peringatan
+  const warn = [];
+  if (!S.online) warn.push("ESP32 tidak mengirim data. Penyiraman otomatis berhenti sampai data kembali.");
+  S.zones.filter(z => z.status === "locked").forEach(z => warn.push(`${z.name}: anomali (kelembapan tidak naik setelah disiram). Periksa selang atau pompa.`));
+  const b = $("#banner");
+  b.style.display = warn.length ? "block" : "none";
+  b.className = "banner" + (S.zones.some(z => z.status === "locked") ? " bad" : "");
+  b.textContent = warn.join(" ");
+
+  // zona
+  S.zones.forEach(z => {
+    const c = document.querySelector(`.zcard[data-i="${z.i}"]`);
+    const k = n => c.querySelector(`[data-k="${n}"]`);
+    k("name").textContent = z.name;
+    k("moist").textContent = z.moist === null ? "-" : Math.round(z.moist);
+    k("bar").style.width = (z.moist || 0) + "%";
+    k("bar").style.background = ZC[z.i - 1];
+    k("low").style.left = z.low + "%"; k("target").style.left = z.target + "%";
+    k("info").textContent = z.msg || `Mulai siram ≤${z.low}% · target ${z.target}%`;
+    const [sl, sc] = STATUS[z.status] || STATUS.ok; const tg = k("tag"); tg.textContent = sl; tg.className = "tag " + sc;
+    c.querySelector('[data-act="reset"]').style.display = z.status === "locked" ? "" : "none";
+    c.querySelector('[data-act="water"]').disabled = !S.online || z.pump === 1;
+  });
+
+  // kejadian (textContent -> aman dari injeksi HTML)
+  const tb = $("#events"); tb.textContent = "";
+  S.events.forEach(e => {
+    const tr = document.createElement("tr");
+    const a = document.createElement("td"), b2 = document.createElement("td");
+    a.textContent = fmtT(e.ts); b2.textContent = (e.zone ? `Z${e.zone} · ` : "") + (e.text || e.kind); tr.append(a, b2); tb.append(tr);
+  });
+  if (!S.events.length) { const tr = document.createElement("tr"), td = document.createElement("td"); td.colSpan = 2; td.className = "sub"; td.textContent = "Belum ada kejadian."; tr.append(td); tb.append(tr); }
+}
+
+// ---------- grafik SVG sederhana ----------
+async function drawChart() {
+  const mins = +$("#range").value;
+  let h; try { h = await api(`/api/history?minutes=${mins}`); } catch (e) { return; }
+  const svg = $("#chart"), L = 34, R = 8, T = 8, B = 22;
+  const W = Math.max(280, Math.round(svg.parentElement.clientWidth - 28)), H = W < 500 ? 200 : 240;  // skala 1:1 -> teks tetap terbaca di ponsel
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.textContent = "";
+  const NS = "http://www.w3.org/2000/svg";
+  const mk = (n, a, txt) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); if (txt) e.textContent = txt; svg.append(e); return e; };
+  const names = S ? S.zones.map(z => z.name) : ["Tanaman 1", "Tanaman 2", "Tanaman 3"];
+  const lg = $("#legend"); lg.textContent = "";
+  names.forEach((n, i) => { const s = document.createElement("span"); s.textContent = n; s.style.setProperty("--c", ZC[i]); lg.append(s); });
+  for (let v = 0; v <= 100; v += 25) {
+    const y = T + (H - T - B) * (1 - v / 100);
+    mk("line", { x1: L, x2: W - R, y1: y, y2: y, stroke: "var(--line)" });
+    mk("text", { x: L - 6, y: y + 4, "text-anchor": "end", "font-size": 11, fill: "var(--mute)" }, v);
+  }
+  if (h.length < 2) { mk("text", { x: W / 2, y: H / 2, "text-anchor": "middle", fill: "var(--mute)", "font-size": 13 }, "Belum cukup data"); return; }
+  const t0 = h[0].ts, t1 = h[h.length - 1].ts, X = ts => L + (W - L - R) * (ts - t0) / Math.max(1, t1 - t0);
+  const Y = v => T + (H - T - B) * (1 - v / 100);
+  const line = (get, col) => {
+    const pts = h.filter(p => get(p) !== null).map(p => `${X(p.ts).toFixed(1)},${Y(get(p)).toFixed(1)}`).join(" ");
+    if (pts) mk("polyline", { points: pts, fill: "none", stroke: col, "stroke-width": 2, "stroke-linejoin": "round" });
+  };
+  [0, 1, 2].forEach(i => line(p => p.m[i], ZC[i]));
+  [0, 1, 2, 3].forEach(k => { const ts = t0 + (t1 - t0) * k / 3; mk("text", { x: X(ts), y: H - 6, "text-anchor": k === 0 ? "start" : k === 3 ? "end" : "middle", "font-size": 11, fill: "var(--mute)" }, new Date(ts * 1000).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })); });
+}
+
+// ---------- chat ----------
+function addMsg(t, who) { const d = document.createElement("div"); d.className = "msg " + who; d.textContent = t; const l = $("#chatlog"); l.append(d); l.scrollTop = l.scrollHeight; return d; }
+const QUICK = ["Bagaimana kondisi semua tanaman?", "Berapa kali penyiraman hari ini?", "Tanaman mana yang paling kering?", "Siram tanaman 1"];
+QUICK.forEach(q => { const b = document.createElement("button"); b.type = "button"; b.textContent = q; b.onclick = () => ask(q); $("#qp").append(b); });
+async function ask(q) {
+  addMsg(q, "u"); const w = addMsg("Menganalisis...", "a"); $("#chatBtn").disabled = true;
+  try { const r = await post("/api/chat", { message: q }); w.textContent = r.answer; }
+  catch (e) { w.textContent = "Gagal: " + e.message; }
+  $("#chatBtn").disabled = false; refresh();
+}
+$("#chatForm").addEventListener("submit", e => { e.preventDefault(); const v = $("#chatIn").value.trim(); if (v) { $("#chatIn").value = ""; ask(v); } });
+
+// ---------- pengaturan ----------
+function fillSettings() {
+  if (!CFG || settingsDirty) return;
+  const sz = $("#setZones"); sz.textContent = "";
+  CFG.zones.forEach((z, i) => {
+    const d = document.createElement("div");
+    d.innerHTML = `<h2 style="margin-top:12px">Zona ${i + 1}</h2><div class="set">
+      <label>Nama<input data-z="${i}" data-f="name" maxlength="24"></label>
+      <label>Mulai siram ≤ (%)<input data-z="${i}" data-f="low" type="number"></label>
+      <label>Target ≥ (%)<input data-z="${i}" data-f="target" type="number"></label>
+      <label>Nilai kering (ADC)<span class="calib"><input data-z="${i}" data-f="dry_raw" type="number"><button type="button" data-cz="${i}" data-cf="dry_raw">Kering = sekarang</button></span></label>
+      <label>Nilai basah (ADC)<span class="calib"><input data-z="${i}" data-f="wet_raw" type="number"><button type="button" data-cz="${i}" data-cf="wet_raw">Basah = sekarang</button></span></label></div>`;
+    sz.append(d);
+    d.querySelectorAll("input").forEach(inp => inp.value = z[inp.dataset.f]);
+  });
+  $("#p_ml").value = CFG.pump.ml_per_sec; $("#p_pulse").value = CFG.pump.pulse_sec; $("#p_wait").value = CFG.pump.wait_sec;
+  $("#p_max").value = CFG.pump.max_pulses; $("#p_rise").value = CFG.pump.min_rise;
+}
+$("#settings").addEventListener("input", () => settingsDirty = true);
+$("#settings").addEventListener("click", e => {
+  const t = e.target;
+  if (t.dataset.cz !== undefined && S) {            // ambil nilai ADC sekarang
+    const v = S.zones[+t.dataset.cz].raw; if (v === null) return toast("Belum ada data sensor");
+    document.querySelector(`input[data-z="${t.dataset.cz}"][data-f="${t.dataset.cf}"]`).value = v; settingsDirty = true;
+  }
+});
+$("#saveBtn").addEventListener("click", async () => {
+  const c = JSON.parse(JSON.stringify(CFG));
+  document.querySelectorAll("#setZones input").forEach(i => { const f = i.dataset.f; c.zones[+i.dataset.z][f] = f === "name" ? i.value : +i.value; });
+  Object.assign(c.pump, { ml_per_sec: +$("#p_ml").value, pulse_sec: +$("#p_pulse").value, wait_sec: +$("#p_wait").value, max_pulses: +$("#p_max").value, min_rise: +$("#p_rise").value });
+  try { await post("/api/config", c); settingsDirty = false; CFG = c; toast("Pengaturan disimpan"); refresh(); }
+  catch (e) { toast("Gagal: " + (e.message || "input tidak valid")); }
+});
+$("#auto").addEventListener("change", async e => {
+  try { const c = await api("/api/config"); c.auto = e.target.checked; await post("/api/config", c); CFG = c; toast(c.auto ? "Mode otomatis aktif" : "Mode otomatis dimatikan"); }
+  catch (err) { toast(err.message); }
+});
+$("#range").addEventListener("change", drawChart);
+
+// ---------- pilihan model AI ----------
+let aiBusy = false;
+async function loadModels() {
+  if (aiBusy) return;
+  try {
+    const d = await api("/api/ai/models"), sel = $("#aiModel");
+    sel.replaceChildren(...d.models.map(m => {
+      const o = document.createElement("option");
+      o.value = m.key; o.textContent = m.label + (m.installed ? "" : " (belum diunduh)");
+      o.selected = m.key === d.active; return o;
+    }));
+    const a = d.models.find(m => m.key === d.active);
+    $("#aiModelInfo").textContent = !d.reachable ? "Ollama tidak terjangkau" : a && a.loaded ? "dimuat di memori" : "idle (dimuat saat ditanya)";
+  } catch (e) { $("#aiModelInfo").textContent = "gagal memuat daftar"; }
+}
+$("#aiModel").addEventListener("change", async e => {
+  aiBusy = true; e.target.disabled = true; $("#aiModelInfo").textContent = "memuat model...";
+  try { await post("/api/ai/model", { key: e.target.value }); toast("Model AI diganti"); }
+  catch (err) { toast(err.message); }
+  aiBusy = false; e.target.disabled = false; await loadModels(); refresh();
+});
+loadModels(); setInterval(loadModels, 20000);
+
+// ---------- loop ----------
+async function refresh() { try { S = await api("/api/state"); render(); } catch (e) { $("#dEsp").className = "dot bad"; $("#tEsp").textContent = "Server tidak terjangkau"; } }
+async function loadCfg() { try { CFG = await api("/api/config"); fillSettings(); } catch (e) {} }
+buildZoneCards();
+loadCfg().then(refresh).then(drawChart);
+setInterval(refresh, 2000);
+setInterval(drawChart, 15000);
+setInterval(() => { if (!settingsDirty) loadCfg(); }, 20000);
+</script>
+</body>
+</html>

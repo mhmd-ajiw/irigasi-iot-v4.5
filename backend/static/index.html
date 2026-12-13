@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Botanica IoT — Dashboard Irigasi Tanaman Presisi</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+  <!-- HEADER -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/>
+          <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>
+        </svg>
+      </div>
+      <div>
+        <h1>IoT Otomatis berbasis Ai Models Local</h1>
+        <p>Pemantauan kelembapan media tanam, penyiraman otomatis, dan asisten tanaman cerdas</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <div class="pill" id="connPill" title="Status koneksi perangkat ESP32">
+        <span class="dot warn" id="connDot"></span>
+        <span id="connText">Menghubungkan...</span>
+      </div>
+      <button type="button" class="ghost" id="btnGuide" title="Pelajari cara membaca dan menggunakan dashboard">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        <span>Panduan</span>
+      </button>
+      <button type="button" class="ghost" id="btnTheme" title="Ganti tema Terang / Gelap" aria-label="Ganti tema">
+        <svg id="themeIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- RINGKASAN KPI CEPAT (DIHITUNG DARI /api/state) -->
+  <section class="kpi-strip" aria-label="Ringkasan Kondisi Kebun">
+    <div class="kpi-card">
+      <div class="kpi-ico" style="background:var(--pri-soft);color:var(--pri)">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7Z"/></svg>
+      </div>
+      <div>
+        <div class="eyebrow">Rata-rata Kelembapan</div>
+        <div class="kpi-val num" id="kpiMoist">-</div>
+        <div class="kpi-sub" id="kpiMoistSub">Menunggu pembacaan sensor</div>
+      </div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-ico" style="background:var(--water-soft);color:var(--water)">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+      </div>
+      <div>
+        <div class="eyebrow">Aktivitas Pompa</div>
+        <div class="kpi-val" id="kpiPump">-</div>
+        <div class="kpi-sub" id="kpiPumpSub">Status mode irigasi</div>
+      </div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-ico" style="background:var(--terra-soft);color:var(--terra)">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      </div>
+      <div>
+        <div class="eyebrow">Kesehatan Kebun</div>
+        <div class="kpi-val" id="kpiHealth">-</div>
+        <div class="kpi-sub" id="kpiHealthSub">Pemeriksaan zona &amp; perangkat</div>
+      </div>
+    </div>
+  </section>
+
+  <div id="banner" role="alert"></div>
+
+  <!-- BAGIAN A: STATUS SISTEM -->
+  <div class="grid-top">
+    <section class="card">
+      <div class="card-head">
+        <h2 class="card-title">
+          <span class="title-badge" style="background:var(--pri-soft);color:var(--pri)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M15 2v2M9 2v2M15 20v2M9 20v2M2 15h2M2 9h2M20 15h2M20 9h2"/></svg>
+          </span>
+          Status Sistem &amp; Kontroler
+        </h2>
+        <span class="sub">Sinkron tiap 2 dtk</span>
+      </div>
+
+      <div class="stat-list">
+        <div class="stat-item">
+          <div class="eyebrow">Perangkat ESP32</div>
+          <div class="stat-val"><b id="vEsp">-</b></div>
+        </div>
+        <div class="stat-item">
+          <div class="eyebrow">Sinyal WiFi (RSSI)</div>
+          <div class="stat-val">
+            <span class="rssi-bars" id="rssiBars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+            <b class="num" id="vRssi">-</b>
+          </div>
+        </div>
+        <div class="stat-item">
+          <div class="eyebrow">Data Terakhir</div>
+          <div class="stat-val"><b class="num" id="vAge">-</b></div>
+        </div>
+        <div class="stat-item">
+          <div class="eyebrow">Mode Simulasi</div>
+          <div class="stat-val"><b id="vSim">-</b></div>
+        </div>
+      </div>
+
+      <div class="mode-box">
+        <div>
+          <div style="font-weight:700;font-size:13.5px">Mode Penyiraman Otomatis</div>
+          <div class="sub" id="autoDesc">Pompa menyiram otomatis saat tanah lebih kering dari batas bawah.</div>
+        </div>
+        <label class="switch" title="Aktifkan/nonaktifkan mode otomatis">
+          <input type="checkbox" id="vAuto">
+          <span class="slider"></span>
+        </label>
+      </div>
+    </section>
+  </div>
+
+  <!-- BAGIAN C: KARTU TANAMAN (DIBUAT OLEH JS) -->
+  <div class="grid-zones" id="zones"></div>
+
+  <!-- BAGIAN D: GRAFIK -->
+  <section class="card" style="margin-bottom:16px">
+    <div class="card-head">
+      <h2 class="card-title">
+        <span class="title-badge" style="background:var(--sun-soft);color:var(--sun)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+        </span>
+        Tren Kelembapan Tanah
+      </h2>
+      <div class="row">
+        <label class="sub" for="range">Rentang waktu:</label>
+        <select id="range">
+          <option value="30">30 menit</option>
+          <option value="60" selected>1 jam</option>
+          <option value="360">6 jam</option>
+          <option value="1440">24 jam</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="legend" id="chartLegend">
+      <button type="button" class="legend-btn" data-series="0"><span class="legend-swatch" style="background:#1b7a4e"></span> <span id="legName0">Tanaman 1</span></button>
+      <button type="button" class="legend-btn" data-series="1"><span class="legend-swatch" style="background:#7c3aed"></span> <span id="legName1">Tanaman 2</span></button>
+      <button type="button" class="legend-btn" data-series="2"><span class="legend-swatch" style="background:#c85a32"></span> <span id="legName2">Tanaman 3</span></button>
+    </div>
+
+    <div class="chart-box">
+      <svg id="chart" viewBox="0 0 640 215" width="100%" role="img" aria-label="Grafik kelembapan tanah"></svg>
+      <div class="chart-tooltip" id="chartTip"></div>
+      <div class="chart-empty" id="chartEmpty">Belum cukup data riwayat untuk rentang waktu ini. Data dicatat berkala oleh sistem.</div>
+    </div>
+  </section>
+
+  <!-- BAGIAN E & F: AI AGENT + RIWAYAT KEJADIAN -->
+  <div class="grid-bottom">
+    <section class="card ai-card">
+      <div class="card-head">
+        <h2 class="card-title">
+          <span class="title-badge" style="background:var(--orchid-soft);color:var(--orchid)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2M20 14h2M15 13v2M9 13v2"/></svg>
+          </span>
+          Tanya AI Asisten Kebun
+        </h2>
+        <span class="tag" id="modelInfo">memuat...</span>
+      </div>
+
+      <div class="ai-toolbar">
+        <label class="sub" for="model">Model AI:</label>
+        <select id="model" style="flex:1;min-width:160px"></select>
+      </div>
+
+      <div class="quick-prompts" id="quickPrompts" aria-label="Contoh pertanyaan cepat">
+        <button type="button" class="chip" data-q="Bagaimana kondisi kelembapan semua tanaman saat ini?">Cek kondisi tanaman</button>
+        <button type="button" class="chip" data-q="Tanaman mana yang paling butuh disiram saat ini?">Tanaman paling kering</button>
+        <button type="button" class="chip" data-q="Apakah ada tanaman yang butuh perhatian khusus?">Perlu perhatian?</button>
+      </div>
+
+      <div id="chat">
+        <div class="chat-welcome" id="chatWelcome">
+          Halo! Tanyakan status tanaman atau riwayat (contoh: "rata-rata kelembapan 1 jam terakhir"). Untuk menyiram, tulis perintah langsung, contoh: "siram [nama tanaman] 5 detik" atau "matikan pompa".
+        </div>
+      </div>
+
+      <form class="chat-form" id="form">
+        <input id="q" maxlength="500" placeholder="Tulis pertanyaan seputar kebun..." autocomplete="off">
+        <button class="orchid-btn" id="chatSubmit" type="submit">Kirim</button>
+      </form>
+    </section>
+
+    <section class="card events-card">
+      <div class="card-head">
+        <h2 class="card-title">
+          <span class="title-badge" style="background:var(--terra-soft);color:var(--terra)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v4l3 3"/><circle cx="12" cy="12" r="10"/></svg>
+          </span>
+          Riwayat Kejadian
+        </h2>
+        <div class="filter-pills" id="eventFilters">
+          <button type="button" class="filter-pill active" data-f="all">Semua</button>
+          <button type="button" class="filter-pill" data-f="1">Z1</button>
+          <button type="button" class="filter-pill" data-f="2">Z2</button>
+          <button type="button" class="filter-pill" data-f="3">Z3</button>
+          <button type="button" class="filter-pill" data-f="sys">Sistem</button>
+        </div>
+      </div>
+
+      <div class="events-wrap">
+        <table>
+          <thead><tr><th style="width:92px">Waktu</th><th>Keterangan</th></tr></thead>
+          <tbody id="events"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- MODAL PANDUAN PEMULA -->
+<div class="modal-backdrop" id="guideModal" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
+  <div class="modal">
+    <div class="card-head">
+      <h2 class="card-title" id="guideTitle" style="font-size:16.5px">Panduan Singkat Dashboard Irigasi</h2>
+      <button type="button" id="closeGuide">Tutup</button>
+    </div>
+    <p class="sub" style="margin:0">Setiap warna dan indikator mewakili kondisi biologis tanaman serta sistem penyiraman.</p>
+    <div class="guide-grid">
+      <div class="guide-item">
+        <h3><span class="dot-mini" style="background:var(--pri)"></span>1. Status Kelembapan Tanaman</h3>
+        <p><b>Normal:</b> tanah cukup lembap.<br><b>Kering:</b> kelembapan di bawah batas minimum, siap disiram.<br><b>Sedang disiram:</b> pompa aktif mengalirkan air.<br><b>Menunggu resapan:</b> jeda sesaat agar air meresap sebelum pembacaan ulang.</p>
+      </div>
+      <div class="guide-item">
+        <h3><span class="dot-mini" style="background:var(--bad)"></span>2. Terkunci (Anomali) &amp; Buka Kunci</h3>
+        <p>Jika pompa menyala tetapi kelembapan tidak naik, zona dikunci otomatis untuk mencegah banjir atau pompa kering. Periksa selang/sensor lalu klik <b>Buka kunci</b>.</p>
+      </div>
+      <div class="guide-item">
+        <h3><span class="dot-mini" style="background:var(--terra)"></span>3. Penanda Batas pada Bar</h3>
+        <p>Penanda terakota menunjukkan <b>batas mulai siram</b>, sedangkan penanda biru menunjukkan <b>target kelembapan</b> ideal tanaman.</p>
+      </div>
+      <div class="guide-item">
+        <h3><span class="dot-mini" style="background:var(--water)"></span>4. Mode Otomatis &amp; Resapan</h3>
+        <p>Saat mode otomatis aktif, pompa menyiram bertahap lalu memberi jeda resapan agar air terserap merata sebelum pembacaan ulang.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toasts" aria-live="polite"></div>
+
+<script src="script.js"></script>
+</body>
+</html>
