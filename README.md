@@ -9,7 +9,7 @@ Struktur:
 - tests/uji_ai.py               -> uji penerimaan AI chat (jalankan di laptop saat backend aktif)
 - tests/                        -> uji logika tanpa Ollama (test_ai_logic.py) dan Ollama tiruan (mock_ollama.py)
 - config/mosquitto.conf         -> konfigurasi broker MQTT
-- jalankan.fish                 -> menjalankan backend (fish shell)
+- running.fish                 -> menjalankan backend (fish shell)
 
 Coba tanpa hardware:  ./jalankan.fish simulasi   lalu buka http://localhost:8000
 Panel kalibrasi:      http://localhost:8000/kalibrasi.html
